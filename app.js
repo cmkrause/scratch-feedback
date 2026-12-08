@@ -17,7 +17,7 @@ import {
   fmt,
 } from "./core.js?v=1.7.1";
 import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.1";
-import { exportPDF } from "./export.js?v=1.7.9";
+import { exportPDF } from "./export.js?v=1.7.10";
 const $ = (s) => document.querySelector(s),
   app = $("#app");
 const esc = (s) =>

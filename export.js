@@ -55,7 +55,6 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
     y += 1;
   }
   text(results.activity.title, 17);
-  text(new Date(results.generatedAt).toLocaleString(), 9, 90);
   text(
     `Final Score: ${fmt(results.summary.pointsEarned)} / ${fmt(results.summary.pointsPossible)}`,
     13,
@@ -131,17 +130,21 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
     doc.line(margin, y + height - 4, margin + width, y + height - 4);
     y += height;
   }
+  const date = new Date(results.generatedAt);
+  const timestamp = date.toLocaleString();
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);
     doc.setFontSize(9);
     doc.setTextColor(100);
-    doc.text(`${i} / ${pages}`, 192, 287, { align: "right" });
+    doc.text(timestamp, margin, 287);
+    if (pages > 1) {
+      doc.text(`${i} / ${pages}`, margin + width, 287, { align: "right" });
+    }
   }
   const pdf = await PDFDocument.load(doc.output("arraybuffer"), {
     updateMetadata: false,
   });
-  const date = new Date(results.generatedAt);
   await pdf.attach(
     new TextEncoder().encode(JSON.stringify(results, null, 2) + "\n"),
     RESULTS_ATTACHMENT_NAME,
