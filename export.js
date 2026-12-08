@@ -39,7 +39,15 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
     doc.text("Scratch Feedback", margin, y);
     y += 6;
   }
-  function text(value, size = 11, color = 25) {
+  function boldText(value, x, baseline, size) {
+    doc.saveGraphicsState();
+    // Give the embedded regular font a bold appearance with a thin stroke.
+    doc.setDrawColor(25);
+    doc.setLineWidth(size * 0.013);
+    doc.text(value, x, baseline, { renderingMode: "fillThenStroke" });
+    doc.restoreGraphicsState();
+  }
+  function text(value, size, color = 25, { bold = false, align = "left" } = {}) {
     doc.setFontSize(size);
     doc.setTextColor(color);
     const lines = doc.splitTextToSize(String(value), width);
@@ -49,17 +57,23 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
         doc.setFontSize(size);
         doc.setTextColor(color);
       }
-      doc.text(line, margin, y);
+      if (bold) {
+        boldText(line, margin, y, size);
+      } else {
+        doc.text(line, align === "right" ? margin + width : margin, y, { align });
+      }
       y += size * 0.4 + 0.5;
     }
     y += 1;
   }
-  text(results.activity.title, 17);
-  text(
-    `Final Score: ${fmt(results.summary.pointsEarned)} / ${fmt(results.summary.pointsPossible)}`,
-    13,
-  );
+  text(results.activity.title, 17, 25, { bold: true });
   if (description) text(description, 10, 70);
+  text(
+    `Final Score ${fmt(results.summary.pointsEarned)} / ${fmt(results.summary.pointsPossible)}`,
+    13,
+    25,
+    { align: "right" },
+  );
   y += 2;
   const maxPoints = fmt(results.activity.pointsByAttempt[0]);
   const scores = results.questions.map((row) => `${fmt(row.pointsEarned)} / ${maxPoints}`);
@@ -92,12 +106,7 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
     }
     doc.setFontSize(10);
     doc.setTextColor(25);
-    doc.saveGraphicsState();
-    // Use a thin stroke to give the embedded regular font a bold label.
-    doc.setDrawColor(25);
-    doc.setLineWidth(0.13);
-    doc.text(`Q${row.number}`, margin, y, { renderingMode: "fillThenStroke" });
-    doc.restoreGraphicsState();
+    boldText(`Q${row.number}`, margin, y, 10);
     doc.text(scores[index], margin + width, y, { align: "right" });
     // Draw the marks and arrows because the embedded report font lacks those glyphs.
     attemptLines.forEach((line, i) => {

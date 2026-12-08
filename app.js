@@ -17,7 +17,7 @@ import {
   fmt,
 } from "./core.js?v=1.7.1";
 import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.1";
-import { exportPDF } from "./export.js?v=1.7.10";
+import { exportPDF } from "./export.js?v=1.7.11";
 const $ = (s) => document.querySelector(s),
   app = $("#app");
 const esc = (s) =>
@@ -734,7 +734,7 @@ function renderResults() {
   setView("Results");
   app.innerHTML =
     heading() +
-    `<div class="summary"><span>Final Score <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(maximum(c))}</strong></span></div><ul class="report-list">${c.answers
+    `<div class="summary"><span class="final-score">Final Score <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(maximum(c))}</strong></span></div><ul class="report-list">${c.answers
       .map((answer, i) => {
         const tried = attempts[i],
           done = tried.includes(answer);

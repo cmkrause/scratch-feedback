@@ -266,6 +266,10 @@ legend {
   padding: 1rem 0;
   margin-bottom: 1rem;
 }
+.final-score {
+  margin-inline-start: auto;
+  text-align: right;
+}
 .score {
   font-size: 1.6rem;
   font-weight: 700;
