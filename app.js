@@ -71,7 +71,9 @@ function theme() {
 theme();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
 $("#settings-open").onclick = () => {
-  $("#theme").value = prefs.theme;
+  for (const option of $("#theme").querySelectorAll("input")) {
+    option.checked = option.value === prefs.theme;
+  }
   $("#confirm-setting").checked = prefs.confirm;
   $("#confirm-setting").disabled = activeConfirmation(pending) !== null;
   $("#all-questions-setting").checked = prefs.allQuestions;

@@ -10,11 +10,11 @@
     />
     <title>Scratch Feedback</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=1.7.4" />
+    <link rel="stylesheet" href="styles.css?v=1.7.5" />
     <script src="assets/vendor/jspdf.umd.min.js" defer></script>
     <script src="assets/vendor/pdf-lib.min.js" defer></script>
     <script src="assets/vendor/qrcode.js" defer></script>
-    <script type="module" src="app.js?v=1.7.3"></script>
+    <script type="module" src="app.js?v=1.7.5"></script>
   </head>
   <body>
     <header class="site-header">
@@ -37,13 +37,23 @@
           <button class="quiet" aria-label="Close settings">Close</button>
         </div>
       </form>
-      <label
-        >Appearance<select id="theme">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select></label
-      >
+      <div class="appearance-setting">
+        <span id="appearance-label">Appearance</span>
+        <div id="theme" class="appearance-options" role="radiogroup" aria-labelledby="appearance-label">
+          <label title="Follows your device’s light or dark setting">
+            <input type="radio" name="appearance" value="system" checked />
+            <span class="appearance-option"><span aria-hidden="true">✓</span> Auto</span>
+          </label>
+          <label>
+            <input type="radio" name="appearance" value="light" />
+            <span class="appearance-option"><span aria-hidden="true">✓</span> Light</span>
+          </label>
+          <label>
+            <input type="radio" name="appearance" value="dark" />
+            <span class="appearance-option"><span aria-hidden="true">✓</span> Dark</span>
+          </label>
+        </div>
+      </div>
       <label class="check"
         ><input id="confirm-setting" type="checkbox" />Confirm each
         answer</label
