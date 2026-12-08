@@ -27,17 +27,17 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
   doc.addFileToVFS("Atkinson.ttf", base64(font));
   doc.addFont("Atkinson.ttf", "Atkinson", "normal");
   doc.setFont("Atkinson");
-  let y = 20;
-  const margin = 18,
-    width = 174,
-    bottom = 275;
+  let y = 15;
+  const margin = 14,
+    width = 182,
+    bottom = 280;
   function newPage() {
     doc.addPage();
-    y = 20;
+    y = 15;
     doc.setFontSize(10);
     doc.setTextColor(90);
     doc.text("Scratch Feedback", margin, y);
-    y += 10;
+    y += 6;
   }
   function text(value, size = 11, color = 25) {
     doc.setFontSize(size);
@@ -50,18 +50,18 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
         doc.setTextColor(color);
       }
       doc.text(line, margin, y);
-      y += size * 0.45 + 1;
+      y += size * 0.4 + 0.5;
     }
-    y += 2;
+    y += 1;
   }
-  text(results.activity.title, 21);
+  text(results.activity.title, 17);
   text(new Date(results.generatedAt).toLocaleString(), 9, 90);
   text(
-    `Total score: ${fmt(results.summary.pointsEarned)} / ${fmt(results.summary.pointsPossible)}`,
-    16,
+    `Final Score: ${fmt(results.summary.pointsEarned)} / ${fmt(results.summary.pointsPossible)}`,
+    13,
   );
   if (description) text(description, 10, 70);
-  y += 3;
+  y += 2;
   for (const row of results.questions) {
     const attempts = row.attempts
       .map(
@@ -69,17 +69,23 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
           `${choice} (${i === row.attempts.length - 1 ? (row.automaticReveal ? "Correct, automatic reveal" : "Correct") : "Incorrect"})`,
       )
       .join(" > ");
-    doc.setFontSize(11);
-    const height = doc.splitTextToSize(attempts, width - 4).length * 6 + 19;
+    const attemptOffset = 60;
+    const lineHeight = 4.2;
+    doc.setFontSize(10);
+    const label = `Question ${row.number}   ${fmt(row.pointsEarned)} / ${fmt(results.activity.pointsByAttempt[0])} pts`;
+    const labelLines = doc.splitTextToSize(label, attemptOffset - 4);
+    const attemptLines = doc.splitTextToSize(attempts, width - attemptOffset);
+    const height = Math.max(labelLines.length, attemptLines.length) * lineHeight + 2;
     if (y + height > bottom) newPage();
-    text(
-      `Question ${row.number}    ${fmt(row.pointsEarned)} / ${fmt(results.activity.pointsByAttempt[0])} points`,
-      12,
+    doc.setFontSize(10);
+    doc.setTextColor(25);
+    labelLines.forEach((line, i) => doc.text(line, margin, y + i * lineHeight));
+    attemptLines.forEach((line, i) =>
+      doc.text(line, margin + attemptOffset, y + i * lineHeight),
     );
-    text(attempts, 11);
     doc.setDrawColor(215);
-    doc.line(margin, y, width + margin, y);
-    y += 7;
+    doc.line(margin, y + height - 4, margin + width, y + height - 4);
+    y += height;
   }
   text(
     results.mode === "activity"

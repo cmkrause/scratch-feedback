@@ -17,7 +17,7 @@ import {
   fmt,
 } from "./core.js?v=1.7.1";
 import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.1";
-import { exportPDF } from "./export.js?v=1.7.1";
+import { exportPDF } from "./export.js?v=1.7.6";
 const $ = (s) => document.querySelector(s),
   app = $("#app");
 const esc = (s) =>
@@ -734,7 +734,7 @@ function renderResults() {
   setView("Results");
   app.innerHTML =
     heading() +
-    `<div class="summary"><span>Total <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(maximum(c))}</strong></span><span class="muted">Results</span></div><ul class="report-list">${c.answers
+    `<div class="summary"><span>Final Score <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(maximum(c))}</strong></span></div><ul class="report-list">${c.answers
       .map((answer, i) => {
         const tried = attempts[i],
           done = tried.includes(answer);
@@ -742,7 +742,7 @@ function renderResults() {
       })
       .join(
         "",
-      )}</ul><div class="toolbar"><button id="pdf">Download PDF</button><button id="back" class="secondary">Back to activity</button></div><p class="muted export-note">${session.preview ? "Practice results are not saved." : "Results reflect attempts saved in this browser."} PDFs use a white background.</p>`;
+      )}</ul><div class="toolbar"><button id="pdf">Download PDF Score Report</button><button id="back" class="secondary">Back to activity</button></div>`;
   wirePreview();
   $("#back").onclick = () => {
     if (session.preview) renderActivity();

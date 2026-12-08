@@ -156,7 +156,7 @@ test("generated PDF contains exactly the results snapshot as a UTF-8 JSON attach
         new URL("../assets/fonts/atkinson-next-regular.ttf", import.meta.url),
       ),
     );
-    for (const count of [3, 35]) {
+    for (const count of [20, 80]) {
       const session = await fixture();
       if (count > 3) {
         session.c.answers = Array(count).fill(0);
@@ -187,7 +187,8 @@ test("generated PDF contains exactly the results snapshot as a UTF-8 JSON attach
       const data = lib.decodePDFRawStream(stream).decode();
       assert.deepEqual(JSON.parse(new TextDecoder().decode(data)), r);
       assert.equal(validate(JSON.parse(new TextDecoder().decode(data))), true);
-      if (count > 3) assert.ok(pdf.getPageCount() > 1);
+      if (count === 20) assert.equal(pdf.getPageCount(), 1);
+      else assert.ok(pdf.getPageCount() > 1);
       if (process.env.SF_PDF_CHECK_DIR) {
         await fs.mkdir(process.env.SF_PDF_CHECK_DIR, { recursive: true });
         await fs.writeFile(
