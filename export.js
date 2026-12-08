@@ -87,9 +87,18 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
     });
     const height = attemptLines.length * lineHeight + 2;
     if (y + height > bottom) newPage();
+    if (index === 0) {
+      doc.setDrawColor(215);
+      doc.line(margin, y - 3.8, margin + width, y - 3.8);
+    }
     doc.setFontSize(10);
     doc.setTextColor(25);
-    doc.text(`Q${row.number}`, margin, y);
+    doc.saveGraphicsState();
+    // Use a thin stroke to give the embedded regular font a bold label.
+    doc.setDrawColor(25);
+    doc.setLineWidth(0.13);
+    doc.text(`Q${row.number}`, margin, y, { renderingMode: "fillThenStroke" });
+    doc.restoreGraphicsState();
     doc.text(scores[index], margin + width, y, { align: "right" });
     // Draw the marks and arrows because the embedded report font lacks those glyphs.
     attemptLines.forEach((line, i) => {
