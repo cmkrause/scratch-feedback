@@ -10,11 +10,11 @@
     />
     <title>Scratch Feedback</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=1.7.11" />
+    <link rel="stylesheet" href="styles.css?v=1.7.13" />
     <script src="assets/vendor/jspdf.umd.min.js" defer></script>
     <script src="assets/vendor/pdf-lib.min.js" defer></script>
     <script src="assets/vendor/qrcode.js" defer></script>
-    <script type="module" src="app.js?v=1.7.12"></script>
+    <script type="module" src="app.js?v=1.7.13"></script>
   </head>
   <body>
     <header class="site-header">
@@ -68,6 +68,22 @@
         </label>
         <span id="score-hint" role="tooltip">Scores are still available in results and the PDF.</span>
       </div>
+    </dialog>
+    <dialog id="new-activity-dialog" aria-labelledby="new-activity-title">
+      <h2 id="new-activity-title">Start a new activity?</h2>
+      <p>This will clear the current draft and restore the default settings.</p>
+      <details id="draft-link-details">
+        <summary>Keep a link for editing</summary>
+        <label id="draft-link-label">
+          Edit link<textarea id="draft-edit-link" readonly rows="3"></textarea>
+        </label>
+        <button type="button" id="copy-draft-edit">Copy edit link</button>
+        <p id="draft-link-status" class="muted" role="status"></p>
+      </details>
+      <form method="dialog" class="toolbar">
+        <button class="secondary" autofocus>Cancel</button>
+        <button type="button" id="confirm-new-activity">Clear draft and start new</button>
+      </form>
     </dialog>
     <dialog id="share">
       <form method="dialog">

@@ -189,7 +189,7 @@ function creator() {
   view = "creator";
   session = null;
   setView("Create activity");
-  app.innerHTML = `<h1>Create an activity</h1><p class="muted">Set the key. Share the link. Give instant feedback.</p><form id="creator"><label>Activity title<input id="title" maxlength="160" required placeholder="Unit 3 Group Exam" value="${esc(draft.title)}"></label><label>Description <span class="muted">(optional)</span><textarea id="description" maxlength="2000" rows="2" placeholder="Instructions for students">${esc(draft.description)}</textarea></label><div class="fields"><label>Questions<input id="count" type="number" min="1" max="200" step="1" required value="${draft.answers.length}"></label><label>Starting number<input id="start" type="number" min="1" max="99999" step="1" required value="${draft.startNumber}"></label><label>Answer choices<select id="choices">${Array.from({ length: 9 }, (_, i) => `<option ${draft.choiceCount === i + 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label></div><fieldset><legend>Points by successful attempt</legend><div id="points" class="points"></div></fieldset><div class="section-heading"><h2>Answer key</h2><span id="key-count" class="muted"></span></div><p class="muted">Choose the correct answer for each question. Question text is provided separately.</p><div id="key-grid"></div><p id="form-error" class="error" role="alert"></p><div class="toolbar"><button type="submit">Create link</button><button type="button" class="secondary" id="preview">Preview</button><button type="button" class="secondary" id="reset-draft">Reset all</button></div></form>`;
+  app.innerHTML = `<div class="editor-heading"><h1>Create an activity</h1><button type="button" class="secondary" id="new-activity">New Activity</button></div><p class="muted">Set the key. Share the link. Give instant feedback.</p><form id="creator"><label>Activity title<input id="title" maxlength="160" required placeholder="Unit 3 Group Exam" value="${esc(draft.title)}"></label><label>Description <span class="muted">(optional)</span><textarea id="description" maxlength="2000" rows="2" placeholder="Instructions for students">${esc(draft.description)}</textarea></label><div class="fields"><label>Questions<input id="count" type="number" min="1" max="200" step="1" required value="${draft.answers.length}"></label><label>Starting number<input id="start" type="number" min="1" max="99999" step="1" required value="${draft.startNumber}"></label><label>Answer choices<select id="choices">${Array.from({ length: 9 }, (_, i) => `<option ${draft.choiceCount === i + 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label></div><fieldset><legend>Points by successful attempt</legend><div id="points" class="points"></div></fieldset><div class="section-heading"><h2>Answer key</h2><span id="key-count" class="muted"></span></div><p class="muted">Choose the correct answer for each question. Question text is provided separately.</p><div id="key-grid"></div><p id="form-error" class="error" role="alert"></p><div class="toolbar"><button type="submit">Create link</button><button type="button" class="secondary" id="preview">Preview</button></div></form>`;
   renderPoints();
   renderKey();
   $("#title").oninput = (e) => {
@@ -241,15 +241,7 @@ function creator() {
     e.preventDefault();
     await makeLink();
   };
-  $("#reset-draft").onclick = () => {
-    if (!window.confirm("Clear the saved editor draft and restore the default settings?")) return;
-    draft = newDraft();
-    storeDraft();
-    // Refreshing an edit link would otherwise restore its original activity.
-    history.replaceState(history.state, "", "#/create");
-    creator();
-    $("#title").focus();
-  };
+  $("#new-activity").onclick = confirmNewActivity;
   $("#preview").onclick = () => {
     try {
       validate(draft);
@@ -332,18 +324,56 @@ async function makeLink() {
     btn.disabled = false;
   }
 }
-async function copy(selector) {
+async function copy(selector, status = null) {
+  let message;
   try {
     await navigator.clipboard.writeText($(selector).value);
-    toast("Link copied.");
+    message = "Link copied.";
   } catch {
     $(selector).focus();
     $(selector).select();
-    toast("Select and copy the link above.");
+    message = "Select and copy the link above.";
   }
+  if (status) status.textContent = message;
+  else toast(message);
+}
+async function confirmNewActivity(event) {
+  const button = event.currentTarget;
+  const dialog = $("#new-activity-dialog");
+  const details = $("#draft-link-details");
+  const link = $("#draft-edit-link");
+  const copyButton = $("#copy-draft-edit");
+  const status = $("#draft-link-status");
+  details.open = false;
+  link.value = "";
+  copyButton.disabled = true;
+  status.textContent = "";
+  button.disabled = true;
+  try {
+    const token = await encode(draft, "edit");
+    link.value = `${location.href.split("#")[0]}#/edit/${token}`;
+    copyButton.disabled = false;
+  } catch (error) {
+    status.textContent = `Edit link unavailable. ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+  $("#draft-link-label").hidden = copyButton.disabled;
+  copyButton.hidden = copyButton.disabled;
+  if (button.isConnected) dialog.showModal();
 }
 $("#copy-student").onclick = () => copy("#student-link");
 $("#copy-edit").onclick = () => copy("#edit-link");
+$("#copy-draft-edit").onclick = () => copy("#draft-edit-link", $("#draft-link-status"));
+$("#confirm-new-activity").onclick = () => {
+  $("#new-activity-dialog").close();
+  draft = newDraft();
+  storeDraft();
+  // Refreshing an edit link would otherwise restore its original activity.
+  history.replaceState(history.state, "", "#/create");
+  creator();
+  $("#title").focus();
+};
 function startSession(c, token, preview = false, id = "preview") {
   clearSessionTimers();
   const stored = preview ? {} : read("sf.activity." + id, {});

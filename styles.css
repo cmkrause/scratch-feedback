@@ -200,6 +200,7 @@ legend {
   width: 110px;
   font-size: 0.9rem;
 }
+.editor-heading,
 .section-heading,
 .toolbar,
 .question-heading {
@@ -207,6 +208,16 @@ legend {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+}
+.editor-heading button {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+.editor-heading {
+  flex-wrap: wrap;
+}
+#draft-link-label[hidden] {
+  display: none;
 }
 .section-heading {
   margin: 1.7rem 0 1rem;
