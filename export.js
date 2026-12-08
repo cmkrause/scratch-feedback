@@ -62,12 +62,15 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
   );
   if (description) text(description, 10, 70);
   y += 2;
-  for (const row of results.questions) {
-    const attemptOffset = 48;
+  const maxPoints = fmt(results.activity.pointsByAttempt[0]);
+  const scores = results.questions.map((row) => `${fmt(row.pointsEarned)} / ${maxPoints}`);
+  doc.setFontSize(10);
+  const scoreWidth = Math.max(...scores.map((score) => doc.getTextWidth(score)));
+  const attemptOffset = 23;
+  const attemptWidth = width - attemptOffset - scoreWidth - 5;
+  for (const [index, row] of results.questions.entries()) {
     const lineHeight = 4.2;
     doc.setFontSize(10);
-    const label = `Q${row.number}   ${fmt(row.pointsEarned)} / ${fmt(results.activity.pointsByAttempt[0])}`;
-    const labelLines = doc.splitTextToSize(label, attemptOffset - 4);
     const attemptLines = [[]];
     let used = 0;
     row.attempts.forEach((choice, index) => {
@@ -75,18 +78,19 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
       const arrow = !correct;
       const choiceWidth = doc.getTextWidth(choice);
       const itemWidth = choiceWidth + 4 + (arrow ? 6 : 0);
-      if (used + itemWidth > width - attemptOffset) {
+      if (used + itemWidth > attemptWidth) {
         attemptLines.push([]);
         used = 0;
       }
       attemptLines.at(-1).push({ choice, correct, arrow, choiceWidth, offset: used });
       used += itemWidth;
     });
-    const height = Math.max(labelLines.length, attemptLines.length) * lineHeight + 2;
+    const height = attemptLines.length * lineHeight + 2;
     if (y + height > bottom) newPage();
     doc.setFontSize(10);
     doc.setTextColor(25);
-    labelLines.forEach((line, i) => doc.text(line, margin, y + i * lineHeight));
+    doc.text(`Q${row.number}`, margin, y);
+    doc.text(scores[index], margin + width, y, { align: "right" });
     // Draw the marks and arrows because the embedded report font lacks those glyphs.
     attemptLines.forEach((line, i) => {
       const baseline = y + i * lineHeight;
