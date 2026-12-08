@@ -125,25 +125,8 @@ for (const d of document.querySelectorAll("dialog"))
         d.close();
     }
   });
-let draft = read("sf.draft", null) || {
-  version: 1,
-  title: "",
-  description: "",
-  startNumber: 1,
-  choiceCount: 4,
-  points: [6, 2, 1, 0],
-  answers: Array(10).fill(null),
-};
-try {
-  if (
-    !Array.isArray(draft.answers) ||
-    !Array.isArray(draft.points) ||
-    draft.choiceCount < 2 ||
-    draft.choiceCount > 10
-  )
-    throw Error();
-} catch {
-  draft = {
+function newDraft() {
+  return {
     version: 1,
     title: "",
     description: "",
@@ -152,6 +135,15 @@ try {
     points: [6, 2, 1, 0],
     answers: Array(10).fill(null),
   };
+}
+let draft = read("sf.draft", null);
+if (
+  !Array.isArray(draft?.answers) ||
+  !Array.isArray(draft?.points) ||
+  draft.choiceCount < 2 ||
+  draft.choiceCount > 10
+) {
+  draft = newDraft();
 }
 let session = null,
   view = "creator",
@@ -197,7 +189,7 @@ function creator() {
   view = "creator";
   session = null;
   setView("Create activity");
-  app.innerHTML = `<h1>Create an activity</h1><p class="muted">Set the key. Share the link. Give instant feedback.</p><form id="creator"><label>Activity title<input id="title" maxlength="160" required placeholder="Unit 3 Group Exam" value="${esc(draft.title)}"></label><label>Description <span class="muted">(optional)</span><textarea id="description" maxlength="2000" rows="2" placeholder="Instructions for students">${esc(draft.description)}</textarea></label><div class="fields"><label>Questions<input id="count" type="number" min="1" max="200" step="1" required value="${draft.answers.length}"></label><label>Starting number<input id="start" type="number" min="1" max="99999" step="1" required value="${draft.startNumber}"></label><label>Answer choices<select id="choices">${Array.from({ length: 9 }, (_, i) => `<option ${draft.choiceCount === i + 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label></div><fieldset><legend>Points by successful attempt</legend><div id="points" class="points"></div></fieldset><div class="section-heading"><h2>Answer key</h2><span id="key-count" class="muted"></span></div><p class="muted">Choose the correct answer for each question. Question text is provided separately.</p><div id="key-grid"></div><p id="form-error" class="error" role="alert"></p><div class="toolbar"><button type="submit">Create link</button><button type="button" class="secondary" id="preview">Preview</button></div></form>`;
+  app.innerHTML = `<h1>Create an activity</h1><p class="muted">Set the key. Share the link. Give instant feedback.</p><form id="creator"><label>Activity title<input id="title" maxlength="160" required placeholder="Unit 3 Group Exam" value="${esc(draft.title)}"></label><label>Description <span class="muted">(optional)</span><textarea id="description" maxlength="2000" rows="2" placeholder="Instructions for students">${esc(draft.description)}</textarea></label><div class="fields"><label>Questions<input id="count" type="number" min="1" max="200" step="1" required value="${draft.answers.length}"></label><label>Starting number<input id="start" type="number" min="1" max="99999" step="1" required value="${draft.startNumber}"></label><label>Answer choices<select id="choices">${Array.from({ length: 9 }, (_, i) => `<option ${draft.choiceCount === i + 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label></div><fieldset><legend>Points by successful attempt</legend><div id="points" class="points"></div></fieldset><div class="section-heading"><h2>Answer key</h2><span id="key-count" class="muted"></span></div><p class="muted">Choose the correct answer for each question. Question text is provided separately.</p><div id="key-grid"></div><p id="form-error" class="error" role="alert"></p><div class="toolbar"><button type="submit">Create link</button><button type="button" class="secondary" id="preview">Preview</button><button type="button" class="secondary" id="reset-draft">Reset all</button></div></form>`;
   renderPoints();
   renderKey();
   $("#title").oninput = (e) => {
@@ -248,6 +240,15 @@ function creator() {
   $("#creator").onsubmit = async (e) => {
     e.preventDefault();
     await makeLink();
+  };
+  $("#reset-draft").onclick = () => {
+    if (!window.confirm("Clear the saved editor draft and restore the default settings?")) return;
+    draft = newDraft();
+    storeDraft();
+    // Refreshing an edit link would otherwise restore its original activity.
+    history.replaceState(history.state, "", "#/create");
+    creator();
+    $("#title").focus();
   };
   $("#preview").onclick = () => {
     try {
@@ -302,9 +303,11 @@ async function makeLink() {
   try {
     validate(draft);
     btn.disabled = true;
-    const token = await encode(draft),
-      editToken = await encode(draft, "edit"),
+    const config = normalize(draft);
+    const token = await encode(config),
+      editToken = await encode(config, "edit"),
       base = location.href.split("#")[0];
+    if (!btn.isConnected) return;
     $("#student-link").value = `${base}#/activity/${token}`;
     $("#edit-link").value = `${base}#/edit/${editToken}`;
     $("#qr").replaceChildren();
@@ -324,7 +327,7 @@ async function makeLink() {
     }
     $("#share").showModal();
   } catch (e) {
-    $("#form-error").textContent = e.message;
+    if (btn.isConnected) $("#form-error").textContent = e.message;
   } finally {
     btn.disabled = false;
   }
