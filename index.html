@@ -10,7 +10,7 @@
     />
     <title>Scratch Feedback</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=1.7.3" />
+    <link rel="stylesheet" href="styles.css?v=1.7.4" />
     <script src="assets/vendor/jspdf.umd.min.js" defer></script>
     <script src="assets/vendor/pdf-lib.min.js" defer></script>
     <script src="assets/vendor/qrcode.js" defer></script>
@@ -51,13 +51,13 @@
       <label class="check"
         ><input id="all-questions-setting" type="checkbox" />Show all questions on one page</label
       >
-      <label class="check"
-        ><input id="score-setting" type="checkbox" />Hide scores while
-        answering</label
-      >
-      <p class="muted setting-note">
-        Scores are still available in results and the PDF.
-      </p>
+      <div class="score-tooltip">
+        <label class="check">
+          <input id="score-setting" type="checkbox" aria-describedby="score-hint" />
+          Hide scores while answering
+        </label>
+        <span id="score-hint" role="tooltip">Scores are still available in results and the PDF.</span>
+      </div>
     </dialog>
     <dialog id="share">
       <form method="dialog">

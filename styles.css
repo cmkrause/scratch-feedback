@@ -458,14 +458,16 @@ details {
 .question-feedback:empty {
   margin: 0;
 }
-.results-tooltip {
+.results-tooltip,
+.score-tooltip {
   position: relative;
 }
 .results-tooltip button {
   width: 100%;
   pointer-events: none;
 }
-.results-tooltip [role="tooltip"] {
+.results-tooltip [role="tooltip"],
+.score-tooltip [role="tooltip"] {
   visibility: hidden;
   position: absolute;
   z-index: 2;
@@ -481,7 +483,9 @@ details {
   font-size: 0.85rem;
 }
 .results-tooltip:hover [role="tooltip"],
-.results-tooltip:focus [role="tooltip"] {
+.results-tooltip:focus [role="tooltip"],
+.score-tooltip:hover [role="tooltip"],
+.score-tooltip:focus-within [role="tooltip"] {
   visibility: visible;
 }
 
