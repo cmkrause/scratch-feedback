@@ -10,7 +10,7 @@ import {
   rowScore,
   totalScore,
   maximum,
-} from "./core.js?v=1.7.0";
+} from "./core.js?v=1.7.1";
 
 export const RESULTS_FORMAT = "scratch-feedback-results";
 export const RESULTS_SCHEMA_VERSION = 2;

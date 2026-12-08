@@ -15,9 +15,9 @@ import {
   restoreAutomaticReveals,
   nextUnfinished,
   fmt,
-} from "./core.js?v=1.7.0";
-import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.0";
-import { exportPDF } from "./export.js?v=1.7.0";
+} from "./core.js?v=1.7.1";
+import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.1";
+import { exportPDF } from "./export.js?v=1.7.1";
 const $ = (s) => document.querySelector(s),
   app = $("#app");
 const esc = (s) =>
@@ -373,13 +373,6 @@ function heading() {
 function wirePreview() {
   if ($("#back-editor")) $("#back-editor").onclick = creator;
 }
-function originalLinkControl() {
-  if (!session.localLink) return "";
-  const url = new URL(location.href);
-  url.hash = "/activity/" + session.token;
-  return `<details><summary>Original shareable activity link</summary><label>Copy this link to open the activity in another browser<textarea readonly rows="3">${esc(url.href)}</textarea></label></details>`;
-}
-
 function renderActivity() {
   view = "activity";
   const { c, attempts } = session;
@@ -391,8 +384,7 @@ function renderActivity() {
   const completed = attempts.filter((a, i) => a.includes(c.answers[i])).length;
   app.innerHTML =
     heading() +
-    `<div class="summary">${!prefs.hideScores && completed > 0 ? `<span>Score on completed questions <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(completed * c.points[0])}</strong></span>` : ""}<span class="muted">${completed} / ${c.answers.length} complete</span></div><div id="questions"></div>${!prefs.allQuestions ? `<nav class="pagination" aria-label="Question navigation"><button class="secondary" id="previous" ${questionIndex === 0 ? "disabled" : ""}>Previous</button><span>Question ${c.startNumber + questionIndex}<br>${questionIndex + 1} of ${c.answers.length}</span><button class="secondary" id="next" ${questionIndex === c.answers.length - 1 ? "disabled" : ""}>Next</button></nav>` : ""}<div class="toolbar">${completed !== c.answers.length ? '<button class="secondary" id="unfinished">Go to next unfinished question</button>' : ""}<button id="results" ${completed !== c.answers.length ? "disabled" : ""}>View results</button></div>${completed !== c.answers.length ? '<p class="muted results-hint">Complete every question to view results.</p>' : ""}`;
-  app.insertAdjacentHTML("beforeend", originalLinkControl());
+    `<div class="summary activity-summary">${!prefs.hideScores && completed > 0 ? `<span>Current Score <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(completed * c.points[0])}</strong></span>` : ""}<span class="activity-progress" role="progressbar" aria-label="Questions completed" aria-valuemin="0" aria-valuenow="${completed}" aria-valuemax="${c.answers.length}" aria-valuetext="${completed} of ${c.answers.length} complete" style="--completion: ${completed / c.answers.length * 100}%"><span>${completed} / ${c.answers.length} complete</span></span></div><div id="questions"></div>${!prefs.allQuestions ? `<nav class="pagination" aria-label="Question navigation"><button class="secondary" id="previous" ${questionIndex === 0 ? "disabled" : ""}>Previous</button><span>Question ${c.startNumber + questionIndex}<br>${questionIndex + 1} of ${c.answers.length}</span><button class="secondary" id="next" ${questionIndex === c.answers.length - 1 ? "disabled" : ""}>Next</button></nav>` : ""}<div class="toolbar">${completed !== c.answers.length ? '<button class="secondary" id="unfinished">Go to next unfinished question</button>' : ""}<button id="results" ${completed !== c.answers.length ? "disabled" : ""}>View results</button></div>${completed !== c.answers.length ? '<p class="muted results-hint">Complete every question to view results.</p>' : ""}`;
   wirePreview();
   const indices = !prefs.allQuestions ? [questionIndex] : c.answers.map((_, i) => i);
   $("#questions").innerHTML = indices
@@ -667,7 +659,7 @@ function positionConfirmations() {
 new ResizeObserver(positionConfirmations).observe(app);
 document.fonts.ready.then(positionConfirmations);
 function activityRoute(mode) {
-  return `/${mode}/${session.localLink ? "~" + session.id : session.token}`;
+  return `/${mode}/${session.token}`;
 }
 
 function requireCompletedActivity() {
@@ -741,7 +733,6 @@ function renderResults() {
       .join(
         "",
       )}</ul><div class="toolbar"><button id="pdf">Download PDF</button><button id="back" class="secondary">Back to activity</button></div><p class="muted export-note">${session.preview ? "Practice results are not saved." : "Results reflect attempts saved in this browser."} PDFs use a white background.</p>`;
-  app.insertAdjacentHTML("beforeend", originalLinkControl());
   wirePreview();
   $("#back").onclick = () => {
     if (session.preview) renderActivity();
@@ -780,24 +771,16 @@ async function route() {
     example();
     return;
   }
-  const match = hash.match(/^\/(activity|results|edit)\/(~[a-f0-9]{64}|[\w-]+)$/);
+  const match = hash.match(/^\/(activity|results|edit)\/([\w-]+)$/);
   if (!match) {
     showError("This page could not be found.");
     return;
   }
   app.innerHTML = '<p class="muted" role="status">Opening activity…</p>';
   try {
-    const [, mode, address] = match;
-    const local = address.startsWith("~");
-    const localId = address.slice(1);
-    const token = local && mode !== "edit" ? read("sf.link." + localId, null) : address;
-    if (!token) {
-      showError("This short link is saved only in the browser where the activity was opened. Open the original activity link to continue.");
-      return;
-    }
+    const [, mode, token] = match;
     const c = await decode(token, mode === "edit" ? "edit" : "activity");
     const id = await activityId(c);
-    if (local && id !== localId) throw Error("Invalid saved activity link.");
     if (generation !== routeGeneration) return;
     if (mode === "edit") {
       draft = c;
@@ -808,16 +791,6 @@ async function route() {
     if (!session || session.id !== id || session.preview)
       startSession(c, token, false, id);
     else session.token = token;
-    session.localLink = local;
-    if (!local) {
-      try {
-        localStorage.setItem("sf.link." + id, JSON.stringify(token));
-        session.localLink = true;
-        history.replaceState(history.state, "", "#" + activityRoute(mode));
-      } catch {
-        session.localLink = false;
-      }
-    }
     if (mode === "results") renderResults();
     else renderActivity();
   } catch (e) {

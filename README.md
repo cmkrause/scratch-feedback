@@ -73,5 +73,3 @@ All browser dependencies and fonts are vendored locally; no third-party runtime 
 - **jsPDF 3.0.4**, MIT: [license](assets/vendor/jsPDF-LICENSE.txt). Generates the readable PDF pages.
 - **PDF-LIB 1.17.1**, MIT: [license](assets/vendor/pdf-lib-LICENSE.md). Embeds the JSON attachment.
 - **qrcode-generator 1.4.4**, Kazuhiko Arase, MIT: [license](assets/vendor/qrcode-LICENSE.txt).
-
-Opening a full student link saves its payload in the browser and replaces the address with a shorter local link. It works on refresh in that browser while its site storage remains available. Use **Original shareable activity link** to open the activity elsewhere. If browser storage is unavailable, the app keeps the full URL.

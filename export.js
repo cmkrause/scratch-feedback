@@ -1,5 +1,5 @@
-import { fmt, isComplete } from "./core.js?v=1.7.0";
-import { buildResults, RESULTS_ATTACHMENT_NAME } from "./results.js?v=1.7.0";
+import { fmt, isComplete } from "./core.js?v=1.7.1";
+import { buildResults, RESULTS_ATTACHMENT_NAME } from "./results.js?v=1.7.1";
 
 let fontPromise;
 async function fontBytes() {
