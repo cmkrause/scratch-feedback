@@ -17,7 +17,7 @@ import {
   fmt,
 } from "./core.js?v=1.7.1";
 import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.1";
-import { exportPDF } from "./export.js?v=1.7.6";
+import { exportPDF } from "./export.js?v=1.7.7";
 const $ = (s) => document.querySelector(s),
   app = $("#app");
 const esc = (s) =>
@@ -738,11 +738,11 @@ function renderResults() {
       .map((answer, i) => {
         const tried = attempts[i],
           done = tried.includes(answer);
-        return `<li><strong>Q${c.startNumber + i}</strong><span class="attempts">${tried.length ? tried.map((a) => `<span class="${a === answer ? "correct-text" : "wrong-text"}">${letters[a]} ${feedbackSymbol(a === answer)}<span class="sr-only"> ${a === answer ? "Correct" : "Incorrect"}</span>${a === answer && session.autoRevealed.has(i) ? ' <span class="auto-label">(automatic reveal)</span>' : ""}</span>`).join(" → ") : "Unanswered"}${tried.length && !done ? " · Unfinished" : ""}</span><strong>${fmt(rowScore(c, attempts, i))} / ${fmt(c.points[0])}</strong></li>`;
+        return `<li><strong>Q${c.startNumber + i}</strong><span class="attempts">${tried.length ? tried.map((a) => `<span class="${a === answer ? "correct-text" : "wrong-text"}">${letters[a]} ${feedbackSymbol(a === answer)}<span class="sr-only"> ${a === answer ? "Correct" : "Incorrect"}</span></span>`).join(" → ") : "Unanswered"}${tried.length && !done ? " · Unfinished" : ""}</span><strong>${fmt(rowScore(c, attempts, i))} / ${fmt(c.points[0])}</strong></li>`;
       })
       .join(
         "",
-      )}</ul><div class="toolbar"><button id="pdf">Download PDF Score Report</button><button id="back" class="secondary">Back to activity</button></div>`;
+      )}</ul><div class="toolbar"><button id="pdf">Download Score Report</button><button id="back" class="secondary">Back to activity</button></div>`;
   wirePreview();
   $("#back").onclick = () => {
     if (session.preview) renderActivity();

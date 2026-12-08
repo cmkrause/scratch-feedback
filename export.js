@@ -63,37 +63,61 @@ export async function createResultsPdf(results, { jsPDF, PDFDocument, font, desc
   if (description) text(description, 10, 70);
   y += 2;
   for (const row of results.questions) {
-    const attempts = row.attempts
-      .map(
-        (choice, i) =>
-          `${choice} (${i === row.attempts.length - 1 ? (row.automaticReveal ? "Correct, automatic reveal" : "Correct") : "Incorrect"})`,
-      )
-      .join(" > ");
-    const attemptOffset = 60;
+    const attemptOffset = 48;
     const lineHeight = 4.2;
     doc.setFontSize(10);
-    const label = `Question ${row.number}   ${fmt(row.pointsEarned)} / ${fmt(results.activity.pointsByAttempt[0])} pts`;
+    const label = `Q${row.number}   ${fmt(row.pointsEarned)} / ${fmt(results.activity.pointsByAttempt[0])}`;
     const labelLines = doc.splitTextToSize(label, attemptOffset - 4);
-    const attemptLines = doc.splitTextToSize(attempts, width - attemptOffset);
+    const attemptLines = [[]];
+    let used = 0;
+    row.attempts.forEach((choice, index) => {
+      const correct = index === row.attempts.length - 1;
+      const arrow = !correct;
+      const choiceWidth = doc.getTextWidth(choice);
+      const itemWidth = choiceWidth + 4 + (arrow ? 6 : 0);
+      if (used + itemWidth > width - attemptOffset) {
+        attemptLines.push([]);
+        used = 0;
+      }
+      attemptLines.at(-1).push({ choice, correct, arrow, choiceWidth, offset: used });
+      used += itemWidth;
+    });
     const height = Math.max(labelLines.length, attemptLines.length) * lineHeight + 2;
     if (y + height > bottom) newPage();
     doc.setFontSize(10);
     doc.setTextColor(25);
     labelLines.forEach((line, i) => doc.text(line, margin, y + i * lineHeight));
-    attemptLines.forEach((line, i) =>
-      doc.text(line, margin + attemptOffset, y + i * lineHeight),
-    );
+    // Draw the marks and arrows because the embedded report font lacks those glyphs.
+    attemptLines.forEach((line, i) => {
+      const baseline = y + i * lineHeight;
+      for (const item of line) {
+        const x = margin + attemptOffset + item.offset;
+        const mark = x + item.choiceWidth + 0.7;
+        const color = item.correct ? "#195c91" : "#974500";
+        doc.setTextColor(color);
+        doc.setDrawColor(color);
+        doc.text(item.choice, x, baseline);
+        if (item.correct) {
+          doc.line(mark, baseline - 0.9, mark + 0.7, baseline - 0.2);
+          doc.line(mark + 0.7, baseline - 0.2, mark + 2, baseline - 1.8);
+        } else {
+          doc.line(mark, baseline - 1.7, mark + 1.5, baseline - 0.2);
+          doc.line(mark, baseline - 0.2, mark + 1.5, baseline - 1.7);
+        }
+        if (item.arrow) {
+          const tip = mark + 6.5;
+          const middle = baseline - 0.95;
+          doc.setDrawColor(50);
+          doc.line(mark + 3.3, middle, tip, middle);
+          doc.line(tip - 0.8, middle - 0.7, tip, middle);
+          doc.line(tip - 0.8, middle + 0.7, tip, middle);
+        }
+      }
+    });
     doc.setDrawColor(215);
     doc.line(margin, y + height - 4, margin + width, y + height - 4);
     y += height;
   }
-  text(
-    results.mode === "activity"
-      ? "Student-generated record of attempts saved in this browser."
-      : "Practice activity; attempts are not saved.",
-    9,
-    100,
-  );
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);

@@ -19,7 +19,7 @@ Each link carries the complete configuration, so creating a new activity does no
 - Optional confirmation: students can change their tentative choice within the current question or cancel without recording an attempt. Other questions and navigation remain locked until Confirm or Cancel.
 - One question at a time by default. Settings can show all questions on one page. **Go to next unfinished question** works in either layout.
 - Live scoring shows earned points against completed questions, with progress shown separately. Settings can hide live scores. Results and PDFs use the full activity total.
-- Immediate feedback and partial credit. The final remaining choice is revealed automatically after a one-second pause and earns the configured last-attempt score. Automatic reveals are labeled in results and PDFs.
+- Immediate feedback and partial credit. The final remaining choice is revealed automatically after a one-second pause and earns the configured last-attempt score.
 - Completed questions collapse after two seconds in all-questions mode; tap their heading to review locked attempts. One-question mode keeps completed questions open.
 - Confirmed progress is saved in the current browser, including automatic reveals. Pending reveals resume when reopened. There is no reset control.
 - Results and PDF export unlock only after every question's correct answer is found. No student/group name is collected, and no short activity ID is shown.
