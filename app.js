@@ -382,9 +382,15 @@ function renderActivity() {
   });
   setView(c.title);
   const completed = attempts.filter((a, i) => a.includes(c.answers[i])).length;
+  const questionPosition = c.startNumber === 1
+    ? `Question ${questionIndex + 1} of ${c.answers.length}`
+    : `Question ${c.startNumber + questionIndex}<br>${questionIndex + 1} of ${c.answers.length}`;
+  const resultsControl = completed === c.answers.length
+    ? '<button id="results">View results</button>'
+    : '<span class="results-tooltip" tabindex="0" aria-label="View results unavailable" aria-describedby="results-hint"><button id="results" disabled>View results</button><span id="results-hint" role="tooltip">Complete every question to view results.</span></span>';
   app.innerHTML =
     heading() +
-    `<div class="summary activity-summary">${!prefs.hideScores && completed > 0 ? `<span>${completed === c.answers.length ? "Final Score" : "Current Score"} <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(completed * c.points[0])}</strong></span>` : ""}<span class="activity-progress" role="progressbar" aria-label="Questions completed" aria-valuemin="0" aria-valuenow="${completed}" aria-valuemax="${c.answers.length}" aria-valuetext="${completed} of ${c.answers.length} complete" style="--completion: ${completed / c.answers.length * 100}%"><span>${completed} / ${c.answers.length} complete</span></span></div><div id="questions"></div>${!prefs.allQuestions ? `<nav class="pagination" aria-label="Question navigation"><button class="secondary" id="previous" ${questionIndex === 0 ? "disabled" : ""}>Previous</button><span>Question ${c.startNumber + questionIndex}<br>${questionIndex + 1} of ${c.answers.length}</span><button class="secondary" id="next" ${questionIndex === c.answers.length - 1 ? "disabled" : ""}>Next</button></nav>` : ""}<div class="toolbar">${completed !== c.answers.length ? '<button class="secondary" id="unfinished">Go to next unfinished question</button>' : ""}<button id="results" ${completed !== c.answers.length ? "disabled" : ""}>View results</button></div>${completed !== c.answers.length ? '<p class="muted results-hint">Complete every question to view results.</p>' : ""}`;
+    `<div class="summary activity-summary">${!prefs.hideScores && completed > 0 ? `<span>${completed === c.answers.length ? "Final Score" : "Current Score"} <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(completed * c.points[0])}</strong></span>` : ""}<span class="activity-progress" role="progressbar" aria-label="Questions completed" aria-valuemin="0" aria-valuenow="${completed}" aria-valuemax="${c.answers.length}" aria-valuetext="${completed} of ${c.answers.length} complete" style="--completion: ${completed / c.answers.length * 100}%"><span>${completed} / ${c.answers.length} complete</span></span></div><div id="questions"></div>${!prefs.allQuestions ? `<nav class="pagination" aria-label="Question navigation"><button class="secondary" id="previous" ${questionIndex === 0 ? "disabled" : ""}>Previous</button><span>${questionPosition}</span><button class="secondary" id="next" ${questionIndex === c.answers.length - 1 ? "disabled" : ""}>Next</button></nav>` : ""}<div class="toolbar">${completed !== c.answers.length ? '<button class="secondary" id="unfinished">Go to next unfinished question</button>' : ""}${resultsControl}</div>`;
   wirePreview();
   const indices = !prefs.allQuestions ? [questionIndex] : c.answers.map((_, i) => i);
   $("#questions").innerHTML = indices
@@ -429,6 +435,8 @@ function renderActivity() {
         .querySelector(`[data-toggle="${i}"]`)
         ?.focus({ preventScroll: true });
     };
+  const tooltip = $(".results-tooltip");
+  if (tooltip) tooltip.onclick = () => tooltip.focus();
   $("#results").onclick = () => {
     if (!isComplete(c, attempts)) return;
     if (session.preview) renderResults();

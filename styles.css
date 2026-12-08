@@ -391,7 +391,8 @@ details {
     gap: 1rem;
     justify-content: space-between;
   }
-  .toolbar > button {
+  .toolbar > button,
+  .toolbar > .results-tooltip {
     flex: 1;
   }
   .question-heading {
@@ -457,9 +458,31 @@ details {
 .question-feedback:empty {
   margin: 0;
 }
-.results-hint {
-  font-size: 0.9rem;
-  margin-top: 0.65rem;
+.results-tooltip {
+  position: relative;
+}
+.results-tooltip button {
+  width: 100%;
+  pointer-events: none;
+}
+.results-tooltip [role="tooltip"] {
+  visibility: hidden;
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 0.35rem);
+  width: max-content;
+  max-width: min(15rem, 70vw);
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.results-tooltip:hover [role="tooltip"],
+.results-tooltip:focus [role="tooltip"] {
+  visibility: visible;
 }
 
 .button-link {
