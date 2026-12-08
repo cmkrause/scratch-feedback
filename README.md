@@ -17,8 +17,8 @@ Each link carries the complete configuration, so creating a new activity does no
 - Large touch targets, Atkinson Hyperlegible Next, and system/light/dark appearance.
 - Color-inheriting check/cross symbols, accessible text alternatives, keyboard controls, and reduced-motion support.
 - Optional confirmation: students can change their tentative choice within the current question or cancel without recording an attempt. Other questions and navigation remain locked until Confirm or Cancel.
-- All questions or one question at a time, plus **Go to next unfinished question**.
-- Optional hidden live scoring; results and PDF exports still include scores.
+- One question at a time by default. Settings can show all questions on one page. **Go to next unfinished question** works in either layout.
+- Live scoring shows earned points against completed questions, with progress shown separately. Settings can hide live scores. Results and PDFs use the full activity total.
 - Immediate feedback and partial credit. The final remaining choice is revealed automatically after a one-second pause and earns the configured last-attempt score. Automatic reveals are labeled in results and PDFs.
 - Completed questions collapse after two seconds in all-questions mode; tap their heading to review locked attempts. One-question mode keeps completed questions open.
 - Confirmed progress is saved in the current browser, including automatic reveals. Pending reveals resume when reopened. There is no reset control.
@@ -73,3 +73,5 @@ All browser dependencies and fonts are vendored locally; no third-party runtime 
 - **jsPDF 3.0.4**, MIT: [license](assets/vendor/jsPDF-LICENSE.txt). Generates the readable PDF pages.
 - **PDF-LIB 1.17.1**, MIT: [license](assets/vendor/pdf-lib-LICENSE.md). Embeds the JSON attachment.
 - **qrcode-generator 1.4.4**, Kazuhiko Arase, MIT: [license](assets/vendor/qrcode-LICENSE.txt).
+
+Opening a full student link saves its payload in the browser and replaces the address with a shorter local link. It works on refresh in that browser while its site storage remains available. Use **Original shareable activity link** to open the activity elsewhere. If browser storage is unavailable, the app keeps the full URL.

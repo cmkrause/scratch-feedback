@@ -15,9 +15,9 @@ import {
   restoreAutomaticReveals,
   nextUnfinished,
   fmt,
-} from "./core.js?v=1.6.0";
-import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.6.0";
-import { exportPDF } from "./export.js?v=1.6.0";
+} from "./core.js?v=1.7.0";
+import { confirmationLeft, activeConfirmation } from "./ui.js?v=1.7.0";
+import { exportPDF } from "./export.js?v=1.7.0";
 const $ = (s) => document.querySelector(s),
   app = $("#app");
 const esc = (s) =>
@@ -56,7 +56,7 @@ function toast(text) {
 let prefs = {
   theme: "system",
   confirm: true,
-  single: false,
+  allQuestions: false,
   hideScores: false,
   ...read("sf.preferences", {}),
 };
@@ -74,7 +74,7 @@ $("#settings-open").onclick = () => {
   $("#theme").value = prefs.theme;
   $("#confirm-setting").checked = prefs.confirm;
   $("#confirm-setting").disabled = activeConfirmation(pending) !== null;
-  $("#single-setting").checked = prefs.single;
+  $("#all-questions-setting").checked = prefs.allQuestions;
   $("#score-setting").checked = prefs.hideScores;
   $("#settings").showModal();
 };
@@ -93,8 +93,8 @@ $("#confirm-setting").onchange = (e) => {
   pending = {};
   if (session && view === "activity") renderActivity();
 };
-$("#single-setting").onchange = (e) => {
-  prefs.single = e.target.checked;
+$("#all-questions-setting").onchange = (e) => {
+  prefs.allQuestions = e.target.checked;
   const owner = activeConfirmation(pending);
   if (owner !== null) questionIndex = owner;
   save("sf.preferences", prefs);
@@ -373,6 +373,13 @@ function heading() {
 function wirePreview() {
   if ($("#back-editor")) $("#back-editor").onclick = creator;
 }
+function originalLinkControl() {
+  if (!session.localLink) return "";
+  const url = new URL(location.href);
+  url.hash = "/activity/" + session.token;
+  return `<details><summary>Original shareable activity link</summary><label>Copy this link to open the activity in another browser<textarea readonly rows="3">${esc(url.href)}</textarea></label></details>`;
+}
+
 function renderActivity() {
   view = "activity";
   const { c, attempts } = session;
@@ -384,18 +391,19 @@ function renderActivity() {
   const completed = attempts.filter((a, i) => a.includes(c.answers[i])).length;
   app.innerHTML =
     heading() +
-    `<div class="summary">${!prefs.hideScores ? `<span>Score <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(maximum(c))}</strong></span>` : ""}<span class="muted">${completed} / ${c.answers.length} complete</span></div><div id="questions"></div>${prefs.single ? `<nav class="pagination" aria-label="Question navigation"><button class="secondary" id="previous" ${questionIndex === 0 ? "disabled" : ""}>Previous</button><span>Question ${c.startNumber + questionIndex}<br>${questionIndex + 1} of ${c.answers.length}</span><button class="secondary" id="next" ${questionIndex === c.answers.length - 1 ? "disabled" : ""}>Next</button></nav>` : ""}<div class="toolbar">${completed !== c.answers.length ? '<button class="secondary" id="unfinished">Go to next unfinished question</button>' : ""}<button id="results" ${completed !== c.answers.length ? "disabled" : ""}>View results</button></div>${completed !== c.answers.length ? '<p class="muted results-hint">Complete every question to view results.</p>' : ""}`;
+    `<div class="summary">${!prefs.hideScores && completed > 0 ? `<span>Score on completed questions <strong class="score">${fmt(totalScore(c, attempts))} / ${fmt(completed * c.points[0])}</strong></span>` : ""}<span class="muted">${completed} / ${c.answers.length} complete</span></div><div id="questions"></div>${!prefs.allQuestions ? `<nav class="pagination" aria-label="Question navigation"><button class="secondary" id="previous" ${questionIndex === 0 ? "disabled" : ""}>Previous</button><span>Question ${c.startNumber + questionIndex}<br>${questionIndex + 1} of ${c.answers.length}</span><button class="secondary" id="next" ${questionIndex === c.answers.length - 1 ? "disabled" : ""}>Next</button></nav>` : ""}<div class="toolbar">${completed !== c.answers.length ? '<button class="secondary" id="unfinished">Go to next unfinished question</button>' : ""}<button id="results" ${completed !== c.answers.length ? "disabled" : ""}>View results</button></div>${completed !== c.answers.length ? '<p class="muted results-hint">Complete every question to view results.</p>' : ""}`;
+  app.insertAdjacentHTML("beforeend", originalLinkControl());
   wirePreview();
-  const indices = prefs.single ? [questionIndex] : c.answers.map((_, i) => i);
+  const indices = !prefs.allQuestions ? [questionIndex] : c.answers.map((_, i) => i);
   $("#questions").innerHTML = indices
     .map((i) => {
       const tried = attempts[i],
         done = tried.includes(c.answers[i]);
       const collapsed =
-        done && !prefs.single && !holdOpen.has(i) && !expandedCompleted.has(i);
+        done && prefs.allQuestions && !holdOpen.has(i) && !expandedCompleted.has(i);
       const revealing = remainingAnswer(c, attempts, i) !== null;
       const label = `Question ${c.startNumber + i}`;
-      return `<section class="answer-row ${collapsed ? "collapsed" : ""}" id="question-${i}" aria-labelledby="qtitle-${i}"><div class="question-heading"><h2 id="qtitle-${i}">${done && !prefs.single ? `<button class="question-toggle" data-toggle="${i}" aria-expanded="${!collapsed}" aria-controls="qbody-${i}"><span>${label}</span><span class="completion-label">${feedbackSymbol(true)} Complete</span></button>` : label}</h2>${!prefs.hideScores ? `<span class="question-score">${fmt(rowScore(c, attempts, i))} / ${fmt(c.points[0])} points</span>` : ""}</div><div id="qbody-${i}" ${collapsed ? "hidden" : ""}><div class="choices" role="group" aria-label="Answers for question ${c.startNumber + i}">${Array.from(
+      return `<section class="answer-row ${collapsed ? "collapsed" : ""}" id="question-${i}" aria-labelledby="qtitle-${i}"><div class="question-heading"><h2 id="qtitle-${i}">${done && prefs.allQuestions ? `<button class="question-toggle" data-toggle="${i}" aria-expanded="${!collapsed}" aria-controls="qbody-${i}"><span>${label}</span><span class="completion-label">${feedbackSymbol(true)} Complete</span></button>` : label}</h2>${!prefs.hideScores ? `<span class="question-score">${fmt(rowScore(c, attempts, i))} / ${fmt(c.points[0])} points</span>` : ""}</div><div id="qbody-${i}" ${collapsed ? "hidden" : ""}><div class="choices" role="group" aria-label="Answers for question ${c.startNumber + i}">${Array.from(
         { length: c.choiceCount },
         (_, j) => {
           const scratched = tried.includes(j),
@@ -432,7 +440,7 @@ function renderActivity() {
   $("#results").onclick = () => {
     if (!isComplete(c, attempts)) return;
     if (session.preview) renderResults();
-    else location.hash = `/results/${session.token}`;
+    else location.hash = activityRoute("results");
   };
   if ($("#unfinished"))
     $("#unfinished").onclick = () => {
@@ -441,7 +449,7 @@ function renderActivity() {
       if (i < 0) return;
       navigationCursor = i;
       questionIndex = i;
-      if (prefs.single) renderActivity();
+      if (!prefs.allQuestions) renderActivity();
       const target = $("#qtitle-" + i);
       target.setAttribute("tabindex", "-1");
       target.scrollIntoView({
@@ -452,7 +460,7 @@ function renderActivity() {
       });
       target.focus({ preventScroll: true });
     };
-  if (prefs.single) {
+  if (!prefs.allQuestions) {
     $("#previous").onclick = () => {
       if (activeConfirmation(pending) !== null) return;
       questionIndex--;
@@ -565,7 +573,7 @@ function keepCompletedOpen(i) {
       collapseTimers.delete(i);
       if (session !== owner) return;
       holdOpen.delete(i);
-      if (view === "activity" && !prefs.single) renderActivityStable();
+      if (view === "activity" && prefs.allQuestions) renderActivityStable();
     }, 2000),
   );
 }
@@ -658,10 +666,14 @@ function positionConfirmations() {
 }
 new ResizeObserver(positionConfirmations).observe(app);
 document.fonts.ready.then(positionConfirmations);
+function activityRoute(mode) {
+  return `/${mode}/${session.localLink ? "~" + session.id : session.token}`;
+}
+
 function requireCompletedActivity() {
   if (isComplete(session.c, session.attempts)) return true;
   if (!session.preview && location.hash.startsWith("#/results/"))
-    history.replaceState(null, "", "#/activity/" + session.token);
+    history.replaceState(null, "", "#" + activityRoute("activity"));
   renderActivity();
   return false;
 }
@@ -729,10 +741,11 @@ function renderResults() {
       .join(
         "",
       )}</ul><div class="toolbar"><button id="pdf">Download PDF</button><button id="back" class="secondary">Back to activity</button></div><p class="muted export-note">${session.preview ? "Practice results are not saved." : "Results reflect attempts saved in this browser."} PDFs use a white background.</p>`;
+  app.insertAdjacentHTML("beforeend", originalLinkControl());
   wirePreview();
   $("#back").onclick = () => {
     if (session.preview) renderActivity();
-    else location.hash = `/activity/${session.token}`;
+    else location.hash = activityRoute("activity");
   };
   $("#pdf").onclick = () => runExport("pdf", exportPDF);
 }
@@ -767,16 +780,24 @@ async function route() {
     example();
     return;
   }
-  const match = hash.match(/^\/(activity|results|edit)\/([\w-]+)$/);
+  const match = hash.match(/^\/(activity|results|edit)\/(~[a-f0-9]{64}|[\w-]+)$/);
   if (!match) {
     showError("This page could not be found.");
     return;
   }
   app.innerHTML = '<p class="muted" role="status">Opening activity…</p>';
   try {
-    const [, mode, token] = match,
-      c = await decode(token, mode === "edit" ? "edit" : "activity"),
-      id = await activityId(c);
+    const [, mode, address] = match;
+    const local = address.startsWith("~");
+    const localId = address.slice(1);
+    const token = local && mode !== "edit" ? read("sf.link." + localId, null) : address;
+    if (!token) {
+      showError("This short link is saved only in the browser where the activity was opened. Open the original activity link to continue.");
+      return;
+    }
+    const c = await decode(token, mode === "edit" ? "edit" : "activity");
+    const id = await activityId(c);
+    if (local && id !== localId) throw Error("Invalid saved activity link.");
     if (generation !== routeGeneration) return;
     if (mode === "edit") {
       draft = c;
@@ -787,6 +808,16 @@ async function route() {
     if (!session || session.id !== id || session.preview)
       startSession(c, token, false, id);
     else session.token = token;
+    session.localLink = local;
+    if (!local) {
+      try {
+        localStorage.setItem("sf.link." + id, JSON.stringify(token));
+        session.localLink = true;
+        history.replaceState(history.state, "", "#" + activityRoute(mode));
+      } catch {
+        session.localLink = false;
+      }
+    }
     if (mode === "results") renderResults();
     else renderActivity();
   } catch (e) {
